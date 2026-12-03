@@ -1,0 +1,36 @@
+# Supabase pauses a free project after 7 days with no database activity.
+# This calls the API's GET /health every day; its `select 1` on Postgres
+# counts as activity, so the project stays awake. The job fails (and
+# GitHub emails you) if the API or the database does not answer.
+#
+# Setup: Settings → Secrets and variables → Actions → Variables →
+# New repository variable `API_URL` = https://<API_DOMAIN> (no trailing slash).
+name: Keep Supabase awake
+
+on:
+  schedule:
+    # 03:17 UTC daily (an off-minute: GitHub delays jobs queued on the hour).
+    - cron: '17 3 * * *'
+  workflow_dispatch: # "Run workflow" button for a manual test
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call /health
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::Repository variable API_URL is not set"
+            exit 1
+          fi
+          body=$(curl -fsS --retry 3 --retry-delay 20 --max-time 30 "$API_URL/health")
+          echo "$body"
+          echo "$body" | grep -q '"database":"ok"' || {
+            echo "::error::Database did not answer the health check"
+            exit 1
+          }

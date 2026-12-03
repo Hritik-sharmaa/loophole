@@ -4,13 +4,14 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PistonClient } from './../src/integrations/piston.client.js';
+import { DbService } from './../src/db/db.service.js';
 import { DuelsService } from './../src/modules/duels/duels.service.js';
 import {
   SupabaseAuthClient,
   type AuthUser,
 } from './../src/integrations/supabase-auth.client.js';
 
-// No network and no database: Supabase, Piston and the duel service (which
+// No network and no database: Supabase, Piston, the database and the duel service (which
 // reads the database at startup) are stubbed, and every case below is
 // decided by the guard or the validation pipe before a query runs.
 describe('API (e2e)', () => {
@@ -33,6 +34,8 @@ describe('API (e2e)', () => {
       .useValue({ isUp: () => Promise.resolve(true) })
       .overrideProvider(DuelsService)
       .useValue({ attach: () => undefined })
+      .overrideProvider(DbService)
+      .useValue({ drizzle: { execute: () => Promise.resolve([]) } })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -43,11 +46,11 @@ describe('API (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health is public and reports Piston', () => {
+  it('GET /health is public and reports Piston and the database', () => {
     return request(app.getHttpServer())
       .get('/health')
       .expect(200)
-      .expect({ status: 'ok', piston: 'ok' });
+      .expect({ status: 'ok', piston: 'ok', database: 'ok' });
   });
 
   it('GET /me without a token returns 401 UNAUTHENTICATED', async () => {

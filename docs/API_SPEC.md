@@ -24,9 +24,11 @@ Base URL: `https://api.<domain>` (local: `http://localhost:3001`). All bodies ar
 
 ### Health
 
-| Method | Path      | Auth   | Response                                   |
-| ------ | --------- | ------ | ------------------------------------------ |
-| GET    | `/health` | Public | `{ status: "ok", piston: "ok" \| "down" }` |
+| Method | Path      | Auth   | Response                                                             |
+| ------ | --------- | ------ | -------------------------------------------------------------------- |
+| GET    | `/health` | Public | `{ status: "ok", piston: "ok" \| "down", database: "ok" \| "down" }` |
+
+The `database` check runs `select 1`. A daily GitHub Actions job (`.github/workflows/keep-supabase-awake.yml`) calls this route so the free Supabase project never sees 7 idle days and pauses.
 
 ### Users — S1
 

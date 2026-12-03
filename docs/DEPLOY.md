@@ -62,7 +62,7 @@ Point DNS at the VPS: an `A` record for `API_DOMAIN` → the VPS IP (not needed 
 ```bash
 docker compose -f infra/docker-compose.prod.yml up -d --build
 bash infra/install-runtimes.sh            # once; runtimes live in a volume
-curl https://$API_DOMAIN/health           # {"status":"ok","piston":"ok"}
+curl https://$API_DOMAIN/health           # {"status":"ok","piston":"ok","database":"ok"}
 ```
 
 `install-runtimes.sh` installs Python 3.12.0 and Node 20.11.1 (the JavaScript course, ADR-025). It skips what is already installed, so after pulling a version that adds a runtime, run it again on the VPS.
@@ -226,6 +226,10 @@ Supabase dashboard → Authentication → URL Configuration:
 - **Redirect URLs:** add `https://<your-app>.vercel.app/learn` (sign-in returns there). Keep `http://localhost:3000/learn` for development.
 
 Google sign-in needs no change: Google redirects to Supabase, and Supabase redirects to the URLs above.
+
+### Keep the free project awake
+
+Supabase pauses a free project after 7 days with no database activity. `.github/workflows/keep-supabase-awake.yml` calls `GET /health` every day at 03:17 UTC, and `/health` runs `select 1`, which counts as activity. One-time setup: GitHub → repo **Settings → Secrets and variables → Actions → Variables** → add `API_URL` = `https://<API_DOMAIN>` (no trailing slash). Then **Actions → Keep Supabase awake → Run workflow** once to check it goes green. GitHub turns off scheduled workflows after 60 days with no commits to the repo; it emails you first, and one click re-enables it.
 
 ## 5. Smoke test (Gate 1)
 
